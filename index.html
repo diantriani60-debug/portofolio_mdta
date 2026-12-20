@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDTA Darul Muttaqien — Portal Belajar & Evaluasi Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+  <!-- GLOBAL LOADING OVERLAY -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-xl px-6 py-4 flex items-center gap-3">
+      <div class="w-5 h-5 border-4 border-teal-700 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loadingText" class="font-medium text-slate-700 text-sm">Memproses ke server...</span>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header id="appHeader" class="hidden bg-teal-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img id="navAvatar" src="" alt="Foto" class="w-10 h-10 rounded-full object-cover border-2 border-amber-400 bg-teal-900 hidden" />
+        <div id="navAvatarFallback" class="w-10 h-10 rounded-full border-2 border-amber-400 bg-teal-700 flex items-center justify-center font-bold text-amber-200">
+          M
+        </div>
+        <div>
+          <h1 class="font-bold text-sm sm:text-base leading-tight" id="navNama">Pengguna</h1>
+          <p class="text-xs text-teal-100" id="navMeta">ROLE • KELOMPOK</p>
+        </div>
+      </div>
+      <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+        Keluar
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    <!-- TOAST -->
+    <div id="toast" class="hidden mb-4 p-3.5 rounded-xl text-sm font-medium border"></div>
+
+    <!-- 1. LOGIN VIEW -->
+    <section id="loginView" class="max-w-md mx-auto mt-6 sm:mt-12">
+      <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-teal-800 to-teal-700 p-6 text-center text-white">
+          <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-amber-400/20 border-2 border-amber-300 flex items-center justify-center text-amber-200 font-bold text-xl">
+            DM
+          </div>
+          <h1 class="text-xl font-bold tracking-wide">MDTA Darul Muttaqien</h1>
+          <p class="text-teal-100 text-xs mt-1">Sistem Belajar, Evaluasi & Portofolio Online</p>
+        </div>
+        <form id="loginForm" class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">ID Pengguna</label>
+            <input type="text" id="inputUserId" required placeholder="Contoh: ADM-001 / WALI-A / SNT-001"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kode Login</label>
+            <input type="password" id="inputKode" required placeholder="Masukkan kode login"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm" />
+          </div>
+          <button type="submit" id="btnLogin"
+            class="w-full bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 rounded-xl shadow transition cursor-pointer">
+            Masuk ke Portal
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. DASHBOARD VIEW -->
+    <section id="dashboardView" class="hidden space-y-5">
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex flex-wrap gap-2 border-b border-slate-200 pb-2.5">
+        <button onclick="switchTab('beranda')" id="tabBeranda" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer">
+          Beranda
+        </button>
+        <button onclick="switchTab('tugas')" id="tabTugas" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer">
+          Daftar Tugas
+        </button>
+        <button onclick="switchTab('portofolio')" id="tabPortofolio" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer">
+          Portofolio
+        </button>
+        <button onclick="switchTab('panel')" id="tabPanel" class="tab-btn hidden px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer">
+          Panel Kelola
+        </button>
+      </nav>
+
+      <!-- TAB 1: BERANDA & PENGUMUMAN -->
+      <div id="panelBeranda" class="space-y-5">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Total Periode Tugas</p>
+            <p id="statTotalPeriode" class="text-3xl font-extrabold text-teal-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Periode Aktif</p>
+            <p id="statPeriodeAktif" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-800">Pengumuman Terbaru</h2>
+            <button onclick="loadDashboard()" class="text-xs font-semibold text-teal-700 hover:underline cursor-pointer">Muat Ulang</button>
+          </div>
+          <div id="announcementsList" class="grid gap-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DAFTAR TUGAS & EVALUASI -->
+      <div id="panelTugas" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-800">Daftar Tugas & Materi Belajar</h2>
+          <button onclick="loadTasks()" class="text-xs font-semibold text-teal-700 hover:underline cursor-pointer">Muat Ulang</button>
+        </div>
+
+        <div id="tasksList" class="grid gap-4"></div>
+
+        <!-- AREA PENGERJAAN SOAL -->
+        <div id="quizContainer" class="hidden bg-white p-5 rounded-2xl border-2 border-teal-700 shadow-md space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <h3 id="quizTitle" class="font-bold text-teal-900 text-base">Evaluasi</h3>
+              <p id="quizInfoText" class="text-xs text-slate-600">Percobaan ke-1</p>
+            </div>
+            <button type="button" onclick="cancelQuiz()" class="text-xs font-semibold text-red-600 hover:underline cursor-pointer">Tutup</button>
+          </div>
+
+          <form id="quizForm" class="space-y-4"></form>
+
+          <div class="flex justify-end pt-2">
+            <button type="button" onclick="submitQuiz()" id="btnSubmitQuiz"
+              class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-6 py-2.5 rounded-xl shadow transition cursor-pointer">
+              Kirim Jawaban Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- HASIL NILAI -->
+        <div id="quizResultBox" class="hidden bg-emerald-50 p-6 rounded-2xl border-2 border-emerald-600 text-center space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Nilai Resmi dari Server</p>
+          <div id="resultScore" class="text-5xl font-extrabold text-emerald-800">0</div>
+          <p id="resultDetail" class="text-sm text-emerald-900"></p>
+        </div>
+      </div>
+
+      <!-- TAB 3: PORTOFOLIO -->
+      <div id="panelPortofolio" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-800">Portofolio & Riwayat Belajar</h2>
+          <button onclick="loadPortfolio()" class="text-xs font-semibold text-teal-700 hover:underline cursor-pointer">Muat Ulang</button>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h3 class="font-bold text-sm text-slate-800">Nilai Tertinggi per Periode (Best Scores)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <th class="py-2 pr-3">Periode</th>
+                  <th class="py-2 pr-3">Nilai Tertinggi</th>
+                  <th class="py-2 pr-3">Percobaan</th>
+                  <th class="py-2">Diperbarui</th>
+                </tr>
+              </thead>
+              <tbody id="portfolioBestTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">Catatan Wali Kelas</h3>
+            <div id="portfolioNotes" class="space-y-2 text-sm text-slate-600"></div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">Penghargaan / Lencana</h3>
+            <div id="portfolioAchievements" class="space-y-2 text-sm text-slate-600"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PANEL KELOLA (ADMIN & WALI KELAS) -->
+      <div id="panelAdmin" class="hidden space-y-5">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="showAdminSub('rekap')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer">Rekap Nilai</button>
+          <button onclick="showAdminSub('pengumuman')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 cursor-pointer">+ Pengumuman</button>
+          <button onclick="showAdminSub('materi')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 cursor-pointer">+ Materi</button>
+          <button onclick="showAdminSub('soal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 cursor-pointer">+ Soal</button>
+          <button onclick="showAdminSub('catatan')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 cursor-pointer">+ Catatan Guru</button>
+          <button id="btnSubPeriode" onclick="showAdminSub('periode')" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 cursor-pointer">+ Periode (Admin)</button>
+          <button id="btnSubUser" onclick="showAdminSub('user')" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 cursor-pointer">+ Akun (Admin)</button>
+          <button id="btnSubImportCsv" onclick="showAdminSub('import_csv')" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-100 border border-teal-300 text-teal-900 cursor-pointer">Impor CSV (Admin)</button>
+        </div>
+
+        <!-- SUB: REKAP -->
+        <div id="subRekap" class="admin-sub bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm">Rekap Santri & Status</h3>
+            <button onclick="loadAdminRekap()" class="text-xs font-semibold text-teal-700 hover:underline cursor-pointer">Muat Ulang</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <th class="py-2 pr-3">ID</th>
+                  <th class="py-2 pr-3">Nama Lengkap</th>
+                  <th class="py-2 pr-3">Kelompok</th>
+                  <th class="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody id="rekapSantriTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUB: PENGUMUMAN -->
+        <form id="formAnn" onsubmit="submitAdminAnn(event)" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Buat Pengumuman Baru</h3>
+          <input name="judul" required placeholder="Judul pengumuman" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <textarea name="isi" required rows="3" placeholder="Isi pengumuman..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          <select name="target_kelompok" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="ALL">Semua Kelompok (ALL)</option>
+            <option value="A">Kelompok A</option>
+            <option value="B">Kelompok B</option>
+          </select>
+          <button type="submit" class="bg-teal-700 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Publikasikan</button>
+        </form>
+
+        <!-- SUB: MATERI -->
+        <form id="formMat" onsubmit="submitAdminMat(event)" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Tambah Materi Belajar</h3>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <input name="period_id" required placeholder="ID Periode (mis. P1)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm uppercase" />
+            <input name="mapel" required placeholder="Mapel (mis. Akidah)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <select name="kelompok" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="A">Kelompok A</option>
+              <option value="B">Kelompok B</option>
+            </select>
+          </div>
+          <input name="judul" required placeholder="Judul materi" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <textarea name="isi_materi" required rows="3" placeholder="Ringkasan / isi materi..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          <button type="submit" class="bg-teal-700 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Simpan Materi</button>
+        </form>
+
+        <!-- SUB: SOAL -->
+        <form id="formQ" onsubmit="submitAdminQ(event)" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Tambah Bank Soal</h3>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <input name="period_id" required placeholder="ID Periode (mis. P1)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm uppercase" />
+            <input name="mapel" required placeholder="Mapel (mis. Fikih)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <select name="kelompok" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="A">Kelompok A</option>
+              <option value="B">Kelompok B</option>
+            </select>
+          </div>
+          <textarea name="pertanyaan" required rows="2" placeholder="Tulis pertanyaan..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          <input name="opsi_csv" placeholder="Opsi pisahkan koma (kosongkan jika isian), mis: 4,5,6,7" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <div class="grid sm:grid-cols-2 gap-2">
+            <input name="kunci_jawaban" required placeholder="Kunci jawaban persis (mis: 6)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <input name="bobot" type="number" value="1" min="1" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="bg-teal-700 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Simpan Soal</button>
+        </form>
+
+        <!-- SUB: CATATAN GURU -->
+        <form id="formNote" onsubmit="submitAdminNote(event)" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Tambah Catatan Wali Kelas</h3>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <input name="student_id" required placeholder="ID Santri (mis. SNT-001)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm uppercase" />
+            <input name="period_id" required placeholder="ID Periode (mis. P1)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm uppercase" />
+          </div>
+          <textarea name="catatan" required rows="2" placeholder="Catatan perkembangan santri..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+          <button type="submit" class="bg-teal-700 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Simpan Catatan</button>
+        </form>
+
+        <!-- SUB: PERIODE (ADMIN) -->
+        <form id="formPeriod" onsubmit="submitAdminPeriod(event)" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Tambah Periode Tugas (Admin)</h3>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <input name="period_id" required placeholder="ID (mis. P1)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm uppercase" />
+            <input name="bulan_ke" type="number" min="1" max="12" placeholder="Bulan ke- (1-6)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <select name="status" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="AKTIF">AKTIF</option>
+              <option value="TUTUP">TUTUP</option>
+            </select>
+          </div>
+          <input name="judul_tema" required placeholder="Judul tema evaluasi" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <div class="grid sm:grid-cols-2 gap-2">
+            <input name="tgl_mulai" type="date" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <input name="tgl_selesai" type="date" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="bg-amber-600 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Simpan Periode</button>
+        </form>
+
+        <!-- SUB: USER (ADMIN) -->
+        <form id="formUser" onsubmit="submitAdminUser(event)" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Tambah Akun Santri / Wali (Admin)</h3>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <input name="user_id" required placeholder="ID (mis. SNT-001)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm uppercase" />
+            <input name="nama_lengkap" required placeholder="Nama lengkap" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <select name="role" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="SANTRI">SANTRI</option>
+              <option value="WALI_A">WALI_A</option>
+              <option value="WALI_B">WALI_B</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+            <select name="kelompok" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="A">Kelompok A</option>
+              <option value="B">Kelompok B</option>
+              <option value="ALL">ALL</option>
+            </select>
+            <input name="kode_login" required placeholder="Kode Login / PIN" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="bg-amber-600 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Buat Akun</button>
+        </form>
+
+        <!-- SUB: IMPOR CSV (ADMIN) -->
+        <div id="subImportCsv" class="admin-sub hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm">Impor Massal Akun dari CSV (Otomatis Hash & Anti-Duplikat)</h3>
+          <p class="text-xs text-slate-500">
+            Header wajib: <code>user_id,nama_lengkap,role,kelompok,kode_login,status</code> (mendukung pemisah koma <code>,</code> maupun titik koma <code>;</code>).
+          </p>
+          <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="loadCsvFile(event)"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-800 hover:file:bg-teal-100" />
+          <textarea id="csvTextInput" rows="6" placeholder="user_id,nama_lengkap,role,kelompok,kode_login,status&#10;WALI-A,Ahmad Roihan Azhari,WALI_A,A,WALIKELASA,AKTIF&#10;WALI-B,Ramdani S.Pd.I,WALI_B,B,WALIKELASB,AKTIF&#10;SNT-001,Muhammad Ali,SANTRI,A,123456,AKTIF"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"></textarea>
+          <button type="button" onclick="submitImportCsv()"
+            class="bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">
+            Jalankan Impor CSV
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-4">
+    &copy; 2026 MDTA Darul Muttaqien • Sistem Murni Online
+  </footer>
+
+  <script>
+    // =================================================================
+    // KONFIGURASI
+    // =================================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyInv3aVHZsqY6MWx0mLXmDy7C7zQKtdu5q-YnKixtmt57csPbfC9B6ZFZ-Q5apkmv1pQ/exec';
+    const TOKEN_KEY = 'mdta_session_token';
+
+    let currentUser = null;
+    let activeQuizPeriod = '';
+    let currentQuestions = [];
+    let quizStartTime = null;
+
+    // =================================================================
+    // UTILITAS
+    // =================================================================
+    function setLoading(show, text = 'Memproses ke server...') {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const map = {
+        success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        error: 'bg-red-50 text-red-800 border-red-200',
+        info: 'bg-sky-50 text-sky-800 border-sky-200'
+      };
+      el.className = `mb-4 p-3.5 rounded-xl text-sm font-medium border ${map[type] || map.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 6000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Anti-CORS
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+
+    // =================================================================
+    // AUTENTIKASI
+    // =================================================================
+    function renderLoggedIn(user) {
+      currentUser = user;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appHeader').classList.remove('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+
+      document.getElementById('navNama').textContent = user.nama_lengkap || user.user_id;
+      document.getElementById('navMeta').textContent = `${user.role} • Kelompok ${user.kelompok}`;
+
+      const avatar = document.getElementById('navAvatar');
+      const fallback = document.getElementById('navAvatarFallback');
+      if (user.foto_url) {
+        avatar.src = user.foto_url;
+        avatar.classList.remove('hidden');
+        fallback.classList.add('hidden');
+      } else {
+        fallback.textContent = (user.nama_lengkap || 'M').charAt(0).toUpperCase();
+        avatar.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      }
+
+      const isStaff = ['ADMIN', 'WALI_A', 'WALI_B'].includes(String(user.role).toUpperCase());
+      const isAdmin = String(user.role).toUpperCase() === 'ADMIN';
+      document.getElementById('tabPanel').classList.toggle('hidden', !isStaff);
+      document.getElementById('btnSubPeriode').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btnSubUser').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btnSubImportCsv').classList.toggle('hidden', !isAdmin);
+
+      switchTab('beranda');
+    }
+
+    function renderLoggedOut() {
+      currentUser = null;
+      sessionStorage.removeItem(TOKEN_KEY);
+      document.getElementById('appHeader').classList.add('hidden');
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user_id = document.getElementById('inputUserId').value.trim().toUpperCase();
+      const kode_login = document.getElementById('inputKode').value.trim();
+
+      setLoading(true, 'Memverifikasi akun...');
+      try {
+        const res = await apiPost({ action: 'login', user_id, kode_login });
+        if (res.ok) {
+          sessionStorage.setItem(TOKEN_KEY, res.token);
+          showToast('Berhasil masuk!', 'success');
+          renderLoggedIn(res.user);
+        } else {
+          showToast(res.error || 'Login gagal.', 'error');
+        }
+      } catch (err) {
+        showToast('Gagal terhubung ke server: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    async function handleLogout() {
+      setLoading(true, 'Mengakhiri sesi...');
+      try { await apiPost({ action: 'logout', token: getToken() }); } catch (_) {}
+      setLoading(false);
+      renderLoggedOut();
+    }
+
+    async function checkExistingSession() {
+      if (!getToken()) return;
+      setLoading(true, 'Memeriksa sesi...');
+      try {
+        const res = await apiPost({ action: 'check_session', token: getToken() });
+        if (res.ok) renderLoggedIn(res.user);
+        else renderLoggedOut();
+      } catch (_) {
+        renderLoggedOut();
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =================================================================
+    // NAVIGASI TAB
+    // =================================================================
+    function switchTab(tab) {
+      const panels = {
+        beranda: 'panelBeranda',
+        tugas: 'panelTugas',
+        portofolio: 'panelPortofolio',
+        panel: 'panelAdmin'
+      };
+      const tabs = {
+        beranda: 'tabBeranda',
+        tugas: 'tabTugas',
+        portofolio: 'tabPortofolio',
+        panel: 'tabPanel'
+      };
+
+      Object.keys(panels).forEach(k => {
+        document.getElementById(panels[k]).classList.toggle('hidden', k !== tab);
+        const btn = document.getElementById(tabs[k]);
+        if (btn) {
+          btn.className = (k === tab)
+            ? `tab-btn ${btn.classList.contains('hidden') ? 'hidden' : ''} px-4 py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white cursor-pointer`
+            : `tab-btn ${btn.classList.contains('hidden') ? 'hidden' : ''} px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer`;
+        }
+      });
+
+      if (tab === 'beranda') loadDashboard();
+      if (tab === 'tugas') loadTasks();
+      if (tab === 'portofolio') loadPortfolio();
+      if (tab === 'panel') loadAdminRekap();
+    }
+
+    // =================================================================
+    // TAB 1: BERANDA
+    // =================================================================
+    async function loadDashboard() {
+      const listEl = document.getElementById('announcementsList');
+      listEl.innerHTML = '<div class="bg-white p-4 rounded-xl border border-slate-200 text-sm text-slate-500 text-center">Memuat data...</div>';
+      try {
+        const res = await apiPost({ action: 'get_dashboard', token: getToken() });
+        if (!res.ok) return showToast(res.error, 'error');
+
+        document.getElementById('statTotalPeriode').textContent = res.ringkasan?.total_periode ?? 0;
+        document.getElementById('statPeriodeAktif').textContent = res.ringkasan?.periode_aktif ?? 0;
+
+        const anns = res.announcements || [];
+        if (anns.length === 0) {
+          listEl.innerHTML = '<div class="bg-white p-4 rounded-xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada pengumuman.</div>';
+          return;
+        }
+        listEl.innerHTML = anns.map(a => `
+          <article class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">${escapeHtml(a.judul)}</h3>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(a.target_kelompok)}</span>
+            </div>
+            <p class="text-sm text-slate-600 whitespace-pre-line">${escapeHtml(a.isi)}</p>
+            <p class="text-xs text-slate-400 mt-2">${escapeHtml(a.tanggal)}</p>
+          </article>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="bg-red-50 p-4 rounded-xl text-sm text-red-700">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // =================================================================
+    // TAB 2: DAFTAR TUGAS & QUIZ
+    // =================================================================
+    async function loadTasks() {
+      const el = document.getElementById('tasksList');
+      el.innerHTML = '<div class="bg-white p-4 rounded-xl border border-slate-200 text-sm text-slate-500 text-center">Memuat daftar tugas...</div>';
+      try {
+        const res = await apiPost({ action: 'get_tasks', token: getToken() });
+        if (!res.ok) return showToast(res.error, 'error');
+        const tasks = res.data || [];
+        if (tasks.length === 0) {
+          el.innerHTML = '<div class="bg-white p-5 rounded-xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada periode tugas yang dibuat Admin.</div>';
+          return;
+        }
+        el.innerHTML = tasks.map(t => {
+          const isOpen = t.status === 'AKTIF';
+          const canStart = isOpen && t.sisa_percobaan > 0;
+          const materiHtml = (t.materi || []).map(m => `
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1">
+              <p class="font-bold text-teal-800">${escapeHtml(m.mapel)} — ${escapeHtml(m.judul)}</p>
+              <p class="text-slate-600 whitespace-pre-line">${escapeHtml(m.isi_materi)}</p>
+            </div>
+          `).join('');
+
+          return `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-teal-700 uppercase">Bulan ${escapeHtml(t.bulan_ke || '-')} • ${escapeHtml(t.period_id)}</span>
+                  <h3 class="font-bold text-slate-800 text-base">${escapeHtml(t.judul_tema)}</h3>
+                  <p class="text-xs text-slate-500">${escapeHtml(t.tgl_mulai || '')} s/d ${escapeHtml(t.tgl_selesai || '')}</p>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isOpen ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                  ${escapeHtml(t.status)}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg">
+                <span>Nilai Tertinggi: <strong class="text-teal-800">${t.nilai_tertinggi !== null ? t.nilai_tertinggi : 'Belum ada'}</strong></span>
+                <span>Percobaan: <strong>${t.percobaan_terpakai}/3</strong> (Sisa ${t.sisa_percobaan}x)</span>
+              </div>
+
+              ${materiHtml ? `<div class="space-y-2">${materiHtml}</div>` : ''}
+
+              <div class="pt-1">
+                <button ${canStart ? '' : 'disabled'} onclick="startQuiz('${escapeHtml(t.period_id)}')"
+                  class="text-sm font-bold px-4 py-2 rounded-xl transition ${canStart ? 'bg-amber-500 hover:bg-amber-600 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                  ${canStart ? 'Kerjakan Tugas' : (isOpen ? 'Kesempatan Habis (3/3)' : 'Tugas Ditutup')}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        el.innerHTML = `<div class="bg-red-50 p-4 rounded-xl text-sm text-red-700">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function startQuiz(periodId) {
+      document.getElementById('quizResultBox').classList.add('hidden');
+      setLoading(true, 'Mengambil soal acak...');
+      try {
+        const res = await apiPost({ action: 'get_questions', token: getToken(), period_id: periodId });
+        if (!res.ok) return showToast(res.error, 'error');
+        if (!res.questions || res.questions.length === 0) {
+          return showToast('Belum ada soal untuk periode ini.', 'info');
+        }
+
+        activeQuizPeriod = periodId;
+        currentQuestions = res.questions;
+        quizStartTime = new Date().toISOString();
+
+        document.getElementById('quizTitle').textContent = `${res.period_id} — ${res.judul_tema}`;
+        document.getElementById('quizInfoText').textContent = `Percobaan ke-${res.percobaan_berikutnya} • Sisa ${res.sisa_percobaan}x • ${res.total_soal} soal`;
+
+        const form = document.getElementById('quizForm');
+        form.innerHTML = currentQuestions.map((q, idx) => {
+          let inputHtml = '';
+          if (Array.isArray(q.opsi) && q.opsi.length > 0) {
+            inputHtml = q.opsi.map(opt => `
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-teal-50 cursor-pointer text-sm">
+                <input type="radio" name="q_${escapeHtml(q.question_id)}" value="${escapeHtml(String(opt))}" class="accent-teal-700 w-4 h-4" />
+                <span>${escapeHtml(String(opt))}</span>
+              </label>
+            `).join('');
+          } else {
+            inputHtml = `<input type="text" name="q_${escapeHtml(q.question_id)}" placeholder="Tulis jawaban..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />`;
+          }
+
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+              <div class="text-xs font-semibold text-teal-700">Soal #${idx + 1} • ${escapeHtml(q.mapel)}</div>
+              <p class="text-sm font-medium text-slate-800">${escapeHtml(q.pertanyaan)}</p>
+              <div class="space-y-1.5">${inputHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('quizContainer').classList.remove('hidden');
+        document.getElementById('quizContainer').scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function cancelQuiz() {
+      document.getElementById('quizContainer').classList.add('hidden');
+      currentQuestions = [];
+    }
+
+    async function submitQuiz() {
+      if (!activeQuizPeriod || currentQuestions.length === 0) return;
+      const form = document.getElementById('quizForm');
+      const jawaban = {};
+      currentQuestions.forEach(q => {
+        const el = form.elements[`q_${q.question_id}`];
+        if (el) jawaban[q.question_id] = el.value || '';
+      });
+
+      setLoading(true, 'Menghitung nilai di server...');
+      try {
+        const res = await apiPost({
+          action: 'submit_attempt',
+          token: getToken(),
+          period_id: activeQuizPeriod,
+          waktu_mulai: quizStartTime,
+          jawaban
+        });
+        if (!res.ok) return showToast(res.error, 'error');
+
+        document.getElementById('quizContainer').classList.add('hidden');
+        document.getElementById('quizResultBox').classList.remove('hidden');
+        document.getElementById('resultScore').textContent = res.skor;
+        document.getElementById('resultDetail').textContent =
+          `Benar ${res.jumlah_benar} dari ${res.total_soal} soal • Percobaan ke-${res.percobaan_ke} • Sisa ${res.sisa_percobaan}x`;
+        showToast('Jawaban berhasil dinilai server!', 'success');
+        loadTasks();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =================================================================
+    // TAB 3: PORTOFOLIO
+    // =================================================================
+    async function loadPortfolio() {
+      setLoading(true, 'Memuat portofolio...');
+      try {
+        const res = await apiPost({ action: 'get_portfolio', token: getToken() });
+        if (!res.ok) return showToast(res.error, 'error');
+
+        const bestRows = res.best_scores || [];
+        document.getElementById('portfolioBestTable').innerHTML = bestRows.length
+          ? bestRows.map(b => `
+              <tr class="border-b border-slate-100">
+                <td class="py-2 pr-3 font-semibold">${escapeHtml(b.period_id)}</td>
+                <td class="py-2 pr-3 font-bold text-teal-800">${escapeHtml(b.nilai_tertinggi)}</td>
+                <td class="py-2 pr-3">${escapeHtml(b.jumlah_percobaan)}x</td>
+                <td class="py-2 text-xs text-slate-500">${escapeHtml(String(b.updated_at || '').slice(0, 10))}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4" class="py-3 text-slate-400 text-center">Belum ada nilai.</td></tr>';
+
+        const notes = res.teacher_notes || [];
+        document.getElementById('portfolioNotes').innerHTML = notes.length
+          ? notes.map(n => `<div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><p class="text-xs font-bold text-teal-800">Periode ${escapeHtml(n.period_id)} • ${escapeHtml(n.tanggal)}</p><p class="mt-1">${escapeHtml(n.catatan)}</p></div>`).join('')
+          : '<p class="text-slate-400">Belum ada catatan wali kelas.</p>';
+
+        const achs = res.achievements || [];
+        document.getElementById('portfolioAchievements').innerHTML = achs.length
+          ? achs.map(a => `<div class="p-3 bg-amber-50 rounded-lg border border-amber-200"><p class="font-bold text-amber-900">${escapeHtml(a.nama_penghargaan)}</p><p class="text-xs text-amber-800">${escapeHtml(a.alasan)} (${escapeHtml(a.tanggal_dapat)})</p></div>`).join('')
+          : '<p class="text-slate-400">Belum ada penghargaan.</p>';
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =================================================================
+    // TAB 4: PANEL KELOLA (ADMIN & WALI KELAS)
+    // =================================================================
+    function showAdminSub(name) {
+      const map = {
+        rekap: 'subRekap',
+        pengumuman: 'formAnn',
+        materi: 'formMat',
+        soal: 'formQ',
+        catatan: 'formNote',
+        periode: 'formPeriod',
+        user: 'formUser',
+        import_csv: 'subImportCsv'
+      };
+      document.querySelectorAll('.admin-sub').forEach(el => el.classList.add('hidden'));
+      if (map[name]) document.getElementById(map[name]).classList.remove('hidden');
+      if (name === 'rekap') loadAdminRekap();
+    }
+
+    async function loadAdminRekap() {
+      try {
+        const res = await apiPost({ action: 'admin_get_rekap', token: getToken() });
+        if (!res.ok) return showToast(res.error, 'error');
+        const rows = res.santri || [];
+        document.getElementById('rekapSantriTable').innerHTML = rows.length
+          ? rows.map(s => `
+              <tr class="border-b border-slate-100">
+                <td class="py-2 pr-3 font-mono text-xs">${escapeHtml(s.user_id)}</td>
+                <td class="py-2 pr-3 font-medium">${escapeHtml(s.nama_lengkap)}</td>
+                <td class="py-2 pr-3">${escapeHtml(s.kelompok)}</td>
+                <td class="py-2 text-xs">${escapeHtml(s.status)}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4" class="py-3 text-slate-400 text-center">Belum ada data santri.</td></tr>';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function loadCsvFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('csvTextInput').value = String(e.target.result || '');
+      };
+      reader.readAsText(file);
+    }
+
+    async function submitImportCsv() {
+      const csv_text = document.getElementById('csvTextInput').value.trim();
+      if (!csv_text) return showToast('Isi CSV atau pilih file terlebih dahulu.', 'error');
+
+      setLoading(true, 'Mengimpor akun massal...');
+      try {
+        const res = await apiPost({ action: 'admin_import_users_csv', token: getToken(), csv_text });
+        if (!res.ok) return showToast(res.error || 'Impor gagal.', 'error');
+        showToast(res.message || 'Impor selesai!', 'success');
+        document.getElementById('csvFileInput').value = '';
+        loadAdminRekap();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function submitAdminForm(e, action, extraFn) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = Object.fromEntries(fd.entries());
+      if (extraFn) extraFn(data);
+      setLoading(true, 'Menyimpan...');
+      try {
+        const res = await apiPost({ action, token: getToken(), ...data });
+        if (!res.ok) return showToast(res.error, 'error');
+        showToast(res.message || 'Berhasil disimpan!', 'success');
+        e.target.reset();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    const submitAdminAnn = (e) => submitAdminForm(e, 'admin_save_announcement');
+    const submitAdminMat = (e) => submitAdminForm(e, 'admin_save_material');
+    const submitAdminQ = (e) => submitAdminForm(e, 'admin_save_question', (d) => {
+      d.opsi = d.opsi_csv ? d.opsi_csv.split(',').map(s => s.trim()).filter(Boolean) : [];
+      delete d.opsi_csv;
+    });
+    const submitAdminNote = (e) => submitAdminForm(e, 'admin_save_note');
+    const submitAdminPeriod = (e) => submitAdminForm(e, 'admin_save_period');
+    const submitAdminUser = (e) => submitAdminForm(e, 'admin_save_user');
+
+    // INIT
+    checkExistingSession();
+  </script>
+</body>
+</html>
